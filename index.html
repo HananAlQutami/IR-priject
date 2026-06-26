@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IR System - Information Retrieval</title>
+    <style>
+        /* ===== Reset & Base ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: #f2f2f2;
+            min-height: 100vh;
+            color: #111;
+        }
+
+        /* ===== Layout ===== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* ===== Header ===== */
+        header {
+            text-align: center;
+            background-color: #111;
+            color: #fff;
+            padding: 40px 30px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 2.4em;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 1em;
+            color: #ccc;
+            letter-spacing: 0.5px;
+        }
+
+        /* ===== Card ===== */
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .card h2 {
+            color: #111;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            font-weight: 600;
+            border-bottom: 2px solid #111;
+            padding-bottom: 8px;
+        }
+
+        /* ===== Search Box ===== */
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 13px 18px;
+            border: 2px solid #bbb;
+            border-radius: 6px;
+            font-size: 1em;
+            background: #fff;
+            color: #111;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #111;
+        }
+
+        .search-box button {
+            padding: 13px 28px;
+            background-color: #111;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: background-color 0.2s;
+        }
+
+        .search-box button:hover {
+            background-color: #333;
+        }
+
+        /* ===== Options ===== */
+        .options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .options label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .options select,
+        .options input[type="number"] {
+            padding: 8px 12px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+            font-size: 0.9em;
+            background: #fff;
+            color: #111;
+        }
+
+        /* ===== Suggestions ===== */
+        .suggestions {
+            background: #f7f7f7;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .suggestions.show {
+            display: block;
+        }
+
+        .suggestions span {
+            display: inline-block;
+            padding: 4px 12px;
+            margin: 3px;
+            background: #fff;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.88em;
+            border: 1px solid #bbb;
+            color: #333;
+            transition: all 0.2s;
+        }
+
+        .suggestions span:hover {
+            background: #111;
+            color: #fff;
+            border-color: #111;
+        }
+
+        /* ===== Results ===== */
+        .results {
+            margin-top: 20px;
+        }
+
+        .result-item {
+            padding: 18px 15px;
+            border-bottom: 1px solid #e5e5e5;
+            transition: background 0.15s;
+        }
+
+        .result-item:hover {
+            background: #f7f7f7;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-rank {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background-color: #111;
+            color: #fff;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            font-size: 0.85em;
+            margin-right: 10px;
+        }
+
+        .result-score {
+            float: right;
+            background: #f0f0f0;
+            color: #111;
+            border: 1px solid #ccc;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.82em;
+            font-weight: 600;
+        }
+
+        .result-id {
+            color: #777;
+            font-size: 0.82em;
+            margin-left: 40px;
+            margin-top: 4px;
+        }
+
+        .result-text {
+            margin-left: 40px;
+            margin-top: 8px;
+            line-height: 1.65;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        /* ===== Stats Grid ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background-color: #111;
+            color: #fff;
+            padding: 22px 18px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .stat-box p {
+            font-size: 0.85em;
+            color: #ccc;
+        }
+
+        /* ===== Tabs ===== */
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 11px 22px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            font-weight: 500;
+            font-size: 0.95em;
+            color: #555;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            border-bottom-color: #111;
+            color: #111;
+            font-weight: 700;
+        }
+
+        .tab:hover {
+            color: #111;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== Button ===== */
+        .btn {
+            padding: 11px 24px;
+            background-color: #111;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.4px;
+            transition: background-color 0.2s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background-color: #333;
+        }
+
+        /* ===== Metrics Table ===== */
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.93em;
+        }
+
+        .metrics-table th,
+        .metrics-table td {
+            padding: 11px 14px;
+            text-align: left;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .metrics-table th {
+            background: #111;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .metrics-table tr:hover td {
+            background: #f7f7f7;
+        }
+
+        /* ===== Loading ===== */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+            font-size: 0.95em;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #bbb;
+            border-radius: 50%;
+            border-top-color: #111;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== Alerts ===== */
+        .alert {
+            padding: 13px 18px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.93em;
+        }
+
+        .alert-success {
+            background: #f0f0f0;
+            color: #111;
+            border-left: 4px solid #111;
+        }
+
+        .alert-error {
+            background: #fafafa;
+            color: #333;
+            border-left: 4px solid #555;
+        }
+
+        .alert-info {
+            background: #f7f7f7;
+            color: #444;
+            border-left: 4px solid #999;
+        }
+
+        /* ===== Services Grid ===== */
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .service-card {
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-left: 4px solid #111;
+        }
+
+        .service-card h4 {
+            color: #111;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+            font-weight: 700;
+        }
+
+        .service-card p {
+            font-size: 0.85em;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .service-card .status {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.78em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .status.ready {
+            background: #e8e8e8;
+            color: #111;
+            border: 1px solid #bbb;
+        }
+
+        .status.pending {
+            background: #f0f0f0;
+            color: #555;
+            border: 1px solid #ccc;
+        }
+
+        /* ===== Section Heading ===== */
+        .section-heading {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #111;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <header>
+            <h1>Information Retrieval System</h1>
+            <p>SOA Architecture with Hybrid Representation &nbsp;|&nbsp; ANTIQUE Dataset</p>
+        </header>
+
+        <!-- Main Card -->
+        <div class="card">
+            <div class="tabs">
+                <div class="tab active" onclick="showTab('search')">Search</div>
+                <div class="tab" onclick="showTab('evaluate')">Evaluation</div>
+                <div class="tab" onclick="showTab('system')">System Info</div>
+            </div>
+
+            <!-- ===== Search Tab ===== -->
+            <div id="tab-search" class="tab-content active">
+                <div class="search-box">
+                    <input type="text" id="queryInput" placeholder="Enter your search query..."
+                           onkeyup="handleInput(event)" autocomplete="off">
+                    <button onclick="performSearch()">Search</button>
+                </div>
+
+                <div class="suggestions" id="suggestions"></div>
+
+                <div class="options">
+                    <label>Method:</label>
+                    <select id="methodSelect">
+                        <option value="hybrid">Hybrid (Parallel Fusion)</option>
+                        <option value="bm25">BM25</option>
+                        <option value="vsm">VSM (TF-IDF)</option>
+                        <option value="embedding">Embeddings</option>
+                    </select>
+
+                    <label>Top-K:</label>
+                    <input type="number" id="topK" value="10" min="1" max="100" style="width: 80px;">
+
+                    <label>
+                        <input type="checkbox" id="refineCheck">
+                        Query Refinement (PRF)
+                    </label>
+                </div>
+
+                <div id="searchResults" class="results"></div>
+            </div>
+
+            <!-- ===== Evaluation Tab ===== -->
+            <div id="tab-evaluate" class="tab-content">
+                <h2>System Evaluation</h2>
+                <p style="color:#555; font-size:0.95em;">Evaluate the IR system using standard metrics on the ANTIQUE dataset.</p>
+
+                <div class="options" style="margin-top: 18px;">
+                    <label>Method:</label>
+                    <select id="evalMethod">
+                        <option value="hybrid">Hybrid</option>
+                        <option value="bm25">BM25</option>
+                        <option value="vsm">VSM (TF-IDF)</option>
+                        <option value="embedding">Embeddings</option>
+                    </select>
+
+                    <label>Number of Queries:</label>
+                    <input type="number" id="evalNumQueries" value="100" min="10" max="2426" style="width: 100px;">
+
+                    <button class="btn" onclick="runEvaluation()">Run Evaluation</button>
+                </div>
+
+                <div id="evalResults"></div>
+            </div>
+
+            <!-- ===== System Info Tab ===== -->
+            <div id="tab-system" class="tab-content">
+                <h2>System Architecture</h2>
+                <p style="color:#555; font-size:0.95em;">Service Oriented Architecture (SOA) with the following services:</p>
+
+                <div class="services-grid">
+                    <div class="service-card">
+                        <h4>1. Preprocessing Service</h4>
+                        <p>Text normalization, tokenization, stemming, lemmatization, stopword removal</p>
+                        <span class="status ready" id="status-preprocessing">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>2. Representation Service</h4>
+                        <p>TF-IDF, BM25, Word Embeddings, Hybrid (Serial/Parallel fusion)</p>
+                        <span class="status ready" id="status-representation">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>3. Indexing Service</h4>
+                        <p>Inverted index, positional index, term/document frequency tracking</p>
+                        <span class="status ready" id="status-indexing">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>4. Query Processing</h4>
+                        <p>Query parsing, validation, tokenization, boolean support</p>
+                        <span class="status ready" id="status-query">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>5. Matching &amp; Ranking</h4>
+                        <p>VSM cosine, BM25 scoring, embedding similarity, hybrid fusion</p>
+                        <span class="status ready" id="status-ranking">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>6. Query Refinement</h4>
+                        <p>Pseudo-relevance feedback, Rocchio, WordNet expansion, spelling correction</p>
+                        <span class="status ready" id="status-refinement">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>7. Evaluation Service</h4>
+                        <p>MAP, Precision@K, Recall, nDCG metrics computation</p>
+                        <span class="status ready" id="status-evaluation">Ready</span>
+                    </div>
+
+                    <div class="service-card">
+                        <h4>8. API Gateway</h4>
+                        <p>SOA architecture with REST API endpoints and service orchestration</p>
+                        <span class="status ready" id="status-gateway">Ready</span>
+                    </div>
+                </div>
+
+                <div id="systemStats" style="margin-top: 25px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let initialized = false;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeSystem();
+        });
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+
+            document.getElementById('tab-' + tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'system') {
+                loadSystemStats();
+            }
+        }
+
+        async function initializeSystem() {
+            try {
+                const response = await fetch('/api/init', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sample_size: 5000 })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    initialized = true;
+                    showAlert('searchResults', 'System initialized successfully! Indexed ' +
+                        data.num_documents + ' documents.', 'success');
+                } else {
+                    showAlert('searchResults', 'Initialization failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showAlert('searchResults', 'Error initializing system: ' + error.message, 'error');
+            }
+        }
+
+        function handleInput(event) {
+            const query = document.getElementById('queryInput').value;
+
+            if (event.key === 'Enter') {
+                performSearch();
+                return;
+            }
+
+            if (query.length >= 2) {
+                fetchSuggestions(query);
+            } else {
+                document.getElementById('suggestions').classList.remove('show');
+            }
+        }
+
+        async function fetchSuggestions(partial) {
+            try {
+                const response = await fetch('/api/suggest?q=' + encodeURIComponent(partial));
+                const data = await response.json();
+
+                const suggDiv = document.getElementById('suggestions');
+                if (data.suggestions && data.suggestions.length > 0) {
+                    suggDiv.innerHTML = '<strong>Suggestions:</strong> ' +
+                        data.suggestions.map(s => `<span onclick="useSuggestion('${s}')">${s}</span>`).join('');
+                    suggDiv.classList.add('show');
+                } else {
+                    suggDiv.classList.remove('show');
+                }
+            } catch (error) {
+                console.error('Error fetching suggestions:', error);
+            }
+        }
+
+        async function startCrawling() {
+            const urlText = document.getElementById('urlInput').value;
+            const urls = urlText.split('\n').filter(u => u.trim() !== '');
+            
+            if (urls.length === 0) {
+                alert('Please enter at least one URL');
+                return;
+            }
+
+            const btn = document.getElementById('crawlBtn');
+            const statusDiv = document.getElementById('crawlStatus');
+            const resultsDiv = document.getElementById('crawlResults');
+            
+            btn.disabled = true;
+            btn.innerText = 'Crawling...';
+            statusDiv.innerHTML = '<div class="loading">Processing URLs, please wait...</div>';
+            resultsDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/crawl', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ urls: urls })
+                });
+                
+                const data = await response.json();
+                
+                btn.disabled = false;
+                btn.innerText = 'Start Crawling';
+                
+                if (data.status === 'success') {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            Successfully crawled and indexed <strong>${data.added_count}</strong> new documents.
+                        </div>
+                    `;
+                    
+                    let html = '<h3>Crawl Summary:</h3>';
+                    data.results.forEach((res, index) => {
+                        html += `
+                            <div class="result-item">
+                                <span class="result-rank">${index + 1}</span>
+                                <span class="result-score">${res.success ? 'Success' : 'Failed'}</span>
+                                <div class="result-id">${res.url}</div>
+                                <div class="result-text">
+                                    <strong>${res.title || 'No Title'}</strong><br>
+                                    ${res.success ? res.text.substring(0, 200) + '...' : '<span style="color:red">' + res.error + '</span>'}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    resultsDiv.innerHTML = html;
+                    if (typeof loadSystemStats === 'function') loadSystemStats();
+                } else {
+                    statusDiv.innerHTML = `<div class="alert alert-error">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                btn.disabled = false;
+                btn.innerText = 'Start Crawling';
+                statusDiv.innerHTML = `<div class="alert alert-error">Request failed: ${error.message}</div>`;
+            }
+        }
+
+        function useSuggestion(text) {
+            document.getElementById('queryInput').value = text;
+            document.getElementById('suggestions').classList.remove('show');
+            performSearch();
+        }
+
+        async function performSearch() {
+            if (!initialized) {
+                showAlert('searchResults', 'System not initialized yet. Please wait...', 'info');
+                return;
+            }
+
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) {
+                showAlert('searchResults', 'Please enter a query', 'error');
+                return;
+            }
+
+            const method = document.getElementById('methodSelect').value;
+            const topK = parseInt(document.getElementById('topK').value);
+            const refine = document.getElementById('refineCheck').checked;
+
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = '<div class="loading">Searching...</div>';
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query, method: method, top_k: topK, refine: refine })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    showAlert('searchResults', 'Search failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showAlert('searchResults', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('searchResults');
+
+            if (!data.results || data.results.length === 0) {
+                resultsDiv.innerHTML = '<div class="alert alert-info">No results found for your query.</div>';
+                return;
+            }
+
+            let html = `<div style="margin-bottom: 15px; color: #555; font-size: 0.92em;">
+                Found <strong>${data.total_results}</strong> results for
+                "<strong>${data.query}</strong>" using <strong>${data.method.toUpperCase()}</strong>
+            </div>`;
+
+            data.results.forEach(result => {
+                html += `
+                    <div class="result-item">
+                        <span class="result-rank">${result.rank}</span>
+                        <span class="result-score">Score: ${result.score.toFixed(4)}</span>
+                        <div class="result-id">${result.doc_id}</div>
+                        <div class="result-text">${escapeHtml(result.text)}</div>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+        }
+
+        async function runEvaluation() {
+            if (!initialized) {
+                showAlert('evalResults', 'System not initialized yet.', 'error');
+                return;
+            }
+
+            const method = document.getElementById('evalMethod').value;
+            const numQueries = parseInt(document.getElementById('evalNumQueries').value);
+
+            const resultsDiv = document.getElementById('evalResults');
+            resultsDiv.innerHTML = '<div class="loading">Running evaluation... This may take a few minutes.</div>';
+
+            try {
+                const response = await fetch('/api/evaluate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ method: method, num_queries: numQueries })
+                });
+
+                const data = await response.json();
+                displayEvaluationResults(data);
+            } catch (error) {
+                showAlert('evalResults', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function displayEvaluationResults(data) {
+            const resultsDiv = document.getElementById('evalResults');
+
+            if (data.error) {
+                showAlert('evalResults', 'Evaluation failed: ' + data.error, 'error');
+                return;
+            }
+
+            let html = '<p class="section-heading">Overall Metrics</p>';
+            html += '<table class="metrics-table">';
+            html += '<tr><th>Metric</th><th>Value</th></tr>';
+
+            for (const [metric, value] of Object.entries(data.overall || {})) {
+                html += `<tr><td>${metric}</td><td>${(value * 100).toFixed(2)}%</td></tr>`;
+            }
+
+            html += '</table>';
+
+            const queries = Object.entries(data.per_query || {}).slice(0, 10);
+            if (queries.length > 0) {
+                html += '<p class="section-heading">Sample Query Results (Top 10)</p>';
+                html += '<table class="metrics-table">';
+                html += '<tr><th>Query ID</th><th>AP</th><th>P@10</th><th>nDCG@10</th></tr>';
+
+                queries.forEach(([qid, metrics]) => {
+                    html += `<tr>
+                        <td>${qid}</td>
+                        <td>${(metrics.AP * 100).toFixed(2)}%</td>
+                        <td>${(metrics['P@10'] * 100).toFixed(2)}%</td>
+                        <td>${(metrics['nDCG@10'] * 100).toFixed(2)}%</td>
+                    </tr>`;
+                });
+
+                html += '</table>';
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        async function loadSystemStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+
+                const statsDiv = document.getElementById('systemStats');
+
+                let html = '<p class="section-heading">System Statistics</p>';
+                html += '<div class="stats-grid">';
+                html += `<div class="stat-box"><h3>${data.num_documents || 0}</h3><p>Documents</p></div>`;
+                html += `<div class="stat-box"><h3>${data.num_queries || 0}</h3><p>Queries</p></div>`;
+                html += `<div class="stat-box"><h3>${data.num_qrels || 0}</h3><p>Qrels</p></div>`;
+                html += `<div class="stat-box"><h3>${data.system_initialized ? 'Yes' : 'No'}</h3><p>Initialized</p></div>`;
+                html += '</div>';
+
+                if (data.services && data.services.indexing) {
+                    const idx = data.services.indexing;
+                    html += '<p class="section-heading">Index Statistics</p>';
+                    html += '<div class="stats-grid">';
+                    html += `<div class="stat-box"><h3>${idx.vocabulary_size || 0}</h3><p>Vocabulary Size</p></div>`;
+                    html += `<div class="stat-box"><h3>${idx.avg_doc_length?.toFixed(1) || 0}</h3><p>Avg Doc Length</p></div>`;
+                    html += '</div>';
+                }
+
+                statsDiv.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function showAlert(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
